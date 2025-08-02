@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parcours Interactif - B1_M2_Elaborer un dispositif de veille scientifique, technique, technologique, réglementaire, sectorielle et concurrentielle</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Twilight Forest (Deep Teal, Lime Accent, Light Text) -->
+    <!-- Application Structure Plan: An interactive learning module. The main view presents the 6 themes of the module as clickable cards with official codification. Clicking a card reveals a detailed accordion below with an in-depth explanation and a concrete example. This is followed by an interactive quiz to reinforce learning. This structure is designed to break down a complex competency into digestible thematic lessons. -->
+    <!-- Visualization & Content Choices: Themes are interactive cards (HTML/CSS/JS). Examples are in styled blockquotes. The quiz is a custom JS component. Goal: Teach/Inform/Assess. Method: Vanilla JS. Interaction: Click-to-reveal, click-to-answer. Justification: This approach provides a structured, self-paced learning path, moving from broad concepts to specific examples and finally to knowledge validation, which is ideal for a module-based tool. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* slate-900 */
+        }
+        .pathway-item {
+            transition: all 0.3s ease;
+        }
+        .pathway-item.active {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(163 230 53 / 0.1), 0 4px 6px -4px rgb(163 230 53 / 0.1);
+        }
+        .details-section {
+            display: none;
+            border-left: 3px solid;
+            transition: all 0.5s ease-in-out;
+        }
+        .details-section.show {
+            display: block;
+        }
+        .quiz-option.correct {
+            background-color: #84cc16; /* lime-500 */
+            color: #0f172a;
+            border-color: #65a30d;
+        }
+        .quiz-option.incorrect {
+            background-color: #ef4444; /* red-500 */
+            color: white;
+            border-color: #dc2626;
+        }
+        .quiz-option:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        .shake {
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body class="text-gray-300">
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        
+        <header class="text-center mb-12">
+            <p class="font-bold text-lime-400">Bloc 1 : Animer un processus de problématisation et d’idéation</p>
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-100 mt-2">Module 2 : Élaborer un dispositif de veille</h1>
+            <p class="mt-4 max-w-3xl mx-auto text-gray-400">
+                Ce module vous apprend à devenir un radar. La veille est l'art de capter les signaux faibles de votre environnement pour transformer l'information en avantage stratégique.
+            </p>
+        </header>
+
+        <main>
+            <div id="pathway-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+
+            <div id="details-container" class="mt-10">
+            </div>
+        </main>
+
+        <section id="quiz-section" class="mt-20 bg-slate-800/50 p-8 rounded-lg shadow-inner">
+            <div id="quiz-intro" class="text-center">
+                <h2 class="text-2xl font-bold text-lime-400">🎓 Testez vos connaissances</h2>
+                <p class="mt-2 text-gray-400">Voyons si vous êtes prêt à scanner l'horizon. C'est l'heure du quiz !</p>
+                <button id="start-quiz-btn" class="mt-6 bg-lime-500 text-slate-900 font-bold py-2 px-6 rounded-lg hover:bg-lime-400 transition-colors">Commencer le Quiz</button>
+            </div>
+            <div id="quiz-container" class="hidden">
+                <div id="question-container" class="mb-6">
+                    <p id="question-text" class="text-xl font-semibold text-gray-100"></p>
+                </div>
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                </div>
+                <div id="feedback-container" class="mt-6 p-4 rounded-lg hidden">
+                    <p id="feedback-text" class="font-semibold"></p>
+                    <p id="feedback-explanation" class="mt-2 text-sm"></p>
+                </div>
+                <div class="mt-6 text-right">
+                    <button id="next-question-btn" class="bg-gray-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-500 transition-colors hidden">Question Suivante →</button>
+                </div>
+            </div>
+             <div id="quiz-end" class="text-center hidden">
+                <h2 class="text-2xl font-bold text-green-400">🎉 Parfait ! Vous avez l'œil d'un veilleur !</h2>
+                <p class="mt-2 text-gray-300">Vous avez compris comment mettre en place un système de veille efficace.</p>
+                <button id="restart-quiz-btn" class="mt-6 bg-lime-500 text-slate-900 font-bold py-2 px-6 rounded-lg hover:bg-lime-400 transition-colors">Recommencer</button>
+            </div>
+        </section>
+
+        <footer class="text-center mt-16 text-sm text-gray-500">
+            <p>Outil d'aide à la visualisation du parcours de certification.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const pathwayData = [
+                {
+                    id: 1,
+                    code: "B1_M2_001",
+                    title: "La démarche de veille",
+                    icon: "🗺️",
+                    description: "La veille n'est pas une simple recherche d'information ponctuelle. C'est une démarche organisée, continue et proactive. Il s'agit de mettre en place un système pour surveiller activement son environnement, non pas pour répondre à une question précise, mais pour anticiper les évolutions et détecter les opportunités ou les menaces avant tout le monde.",
+                    example: {
+                        title: "Exemple Concret 💡",
+                        details: "Pour 'ArtisanFrais', la démarche de veille consiste à définir des objectifs clairs : 'surveiller les innovations en packaging alimentaire éco-responsable'. Ils vont ensuite identifier des sources (blogs spécialisés, salons pro) et planifier un temps dédié chaque semaine pour analyser les informations collectées."
+                    }
+                },
+                {
+                    id: 2,
+                    code: "B1_M2_002",
+                    title: "La veille technologique",
+                    icon: "🤖",
+                    description: "Ce type de veille se concentre sur les innovations technologiques qui pourraient impacter votre secteur. Il ne s'agit pas seulement de gadgets, mais aussi de nouveaux logiciels, de nouveaux matériaux, de nouvelles méthodes de production... L'objectif est de ne pas se laisser distancer technologiquement et d'identifier les technologies qui pourraient améliorer vos produits ou services.",
+                    example: {
+                        title: "Exemple Concret 💡",
+                        details: "La veille technologique d''ArtisanFrais' leur fait découvrir une nouvelle technologie d'étiquettes intelligentes qui changent de couleur si la chaîne du froid est rompue. C'est une innovation qu'ils peuvent intégrer pour renforcer leur promesse de 'fraîcheur garantie' et se différencier."
+                    }
+                },
+                 {
+                    id: 3,
+                    code: "B1_M2_003",
+                    title: "La veille concurrentielle et sectorielle",
+                    icon: "🔭",
+                    description: "La veille concurrentielle consiste à surveiller ce que font vos concurrents (nouveaux produits, campagnes de pub, changements de prix...). La veille sectorielle est plus large : elle surveille les tendances générales de votre secteur d'activité (nouvelles réglementations, évolution des goûts des consommateurs...). Les deux sont indissociables pour comprendre son marché.",
+                    example: {
+                        title: "Exemple Concret 💡",
+                        details: "'ArtisanFrais' remarque grâce à sa veille concurrentielle qu'un concurrent lance un 'panier apéro'. Simultanément, leur veille sectorielle montre une tendance forte pour les produits locaux à l'apéritif. Ils ont là une information stratégique pour décider de lancer ou non leur propre offre."
+                    }
+                },
+                {
+                    id: 4,
+                    code: "B1_M2_004",
+                    title: "Les autres types de veille",
+                    icon: "📚",
+                    description: "Il existe de nombreux autres types de veille très utiles. La veille juridique surveille les lois. La veille logistique, les innovations en transport. La veille géopolitique, les risques internationaux. La veille interculturelle, les habitudes des consommateurs à l'étranger. Chaque type de veille répond à un besoin d'information spécifique.",
+                    example: {
+                        title: "Exemple Concret 💡",
+                        details: "Grâce à sa veille juridique, 'ArtisanFrais' anticipe une nouvelle loi sur l'affichage obligatoire du Nutri-Score sur les produits transformés. Ils peuvent ainsi préparer leurs nouvelles étiquettes avant leurs concurrents, montrant leur proactivité et leur transparence."
+                    }
+                },
+                {
+                    id: 5,
+                    code: "B1_M2_005",
+                    title: "Les matrices de veille",
+                    icon: "▦",
+                    description: "Une matrice de veille est un outil visuel (souvent un tableau) qui permet de structurer et de synthétiser les informations collectées. Plutôt que d'avoir des notes éparpillées, la matrice permet de comparer facilement les concurrents sur des critères précis (prix, qualité, etc.) ou de cartographier les acteurs clés de son environnement. C'est un outil d'aide à la décision.",
+                    example: {
+                        title: "Exemple Concret 💡",
+                        details: "'ArtisanFrais' utilise une matrice de benchmark produits pour comparer son offre à celle de 3 concurrents sur 4 critères : Prix, Origine des produits, Rapidité de livraison, Note client. Cela leur permet de visualiser immédiatement leur point fort (l'origine) et leur point faible (la rapidité de livraison)."
+                    }
+                },
+                {
+                    id: 6,
+                    code: "B1_M2_006",
+                    title: "L'évaluation de la fiabilité du dispositif",
+                    icon: "🛡️",
+                    description: "Mettre en place une veille, c'est bien. S'assurer qu'elle est fiable, c'est mieux. Il faut constamment se poser les bonnes questions : Mes sources sont-elles crédibles ? L'information est-elle à jour ? Ne suis-je pas victime d'un biais de confirmation (ne chercher que les infos qui m'arrangent) ? Évaluer la fiabilité, c'est garantir que les décisions prises seront basées sur des informations solides.",
+                    example: {
+                        title: "Exemple Concret 💡",
+                        details: "L'équipe d''ArtisanFrais' trouve un article de blog affirmant que 'le kale est démodé'. Avant de changer leur offre, ils évaluent la fiabilité : ils vérifient l'auteur du blog, cherchent d'autres articles sur le sujet et regardent les données de recherche Google pour le mot 'kale'. Ils concluent que l'information n'est pas assez fiable pour justifier une décision stratégique."
+                    }
+                }
+            ];
+
+            const pathwayContainer = document.getElementById('pathway-container');
+            const detailsContainer = document.getElementById('details-container');
+
+            pathwayData.forEach(item => {
+                const pathwayItem = document.createElement('div');
+                pathwayItem.className = 'pathway-item cursor-pointer bg-slate-800 p-6 rounded-lg shadow-md hover:shadow-xl border-b-4 border-slate-700 hover:border-lime-500';
+                pathwayItem.dataset.id = item.id;
+                pathwayItem.innerHTML = `
+                    <div class="flex items-start">
+                        <div class="text-3xl mr-4">${item.icon}</div>
+                        <div>
+                            <p class="text-xs font-mono text-lime-400">${item.code}</p>
+                            <h3 class="font-bold text-lg text-gray-100 -mt-1">${item.title}</h3>
+                        </div>
+                    </div>
+                `;
+                pathwayContainer.appendChild(pathwayItem);
+
+                const detailsSection = document.createElement('div');
+                detailsSection.id = `details-${item.id}`;
+                detailsSection.className = 'details-section bg-slate-800/50 p-8 rounded-lg shadow-lg border-lime-500';
+                
+                detailsSection.innerHTML = `
+                    <div class="flex items-start">
+                         <div class="text-5xl mr-6">${item.icon}</div>
+                         <div>
+                            <p class="text-sm font-mono text-lime-400">${item.code}</p>
+                            <h3 class="font-bold text-2xl text-gray-100 -mt-1">${item.title}</h3>
+                            <p class="mt-2 text-gray-400">${item.description}</p>
+                         </div>
+                    </div>
+                    <blockquote class="mt-6 p-4 bg-gray-700/50 border-l-4 border-lime-400 rounded-r-lg">
+                        <p class="font-bold text-lime-300">${item.example.title}</p>
+                        <p class="mt-1 text-gray-300 italic">${item.example.details}</p>
+                    </blockquote>
+                `;
+                detailsContainer.appendChild(detailsSection);
+            });
+
+            const pathwayItems = document.querySelectorAll('.pathway-item');
+            const allDetailsSections = document.querySelectorAll('.details-section');
+
+            pathwayItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const targetId = this.dataset.id;
+                    const targetDetails = document.getElementById(`details-${targetId}`);
+                    const wasActive = this.classList.contains('active');
+                    pathwayItems.forEach(i => i.classList.remove('active', 'border-lime-500'));
+                    allDetailsSections.forEach(s => s.classList.remove('show'));
+                    if (!wasActive) {
+                        this.classList.add('active', 'border-lime-500');
+                        targetDetails.classList.add('show');
+                    }
+                });
+            });
+
+            // --- QUIZ LOGIC ---
+            const quizData = [
+                {
+                    question: "Quelle est la principale différence entre la 'veille' et une simple 'recherche d'information' ?",
+                    options: ["La recherche est continue, la veille est ponctuelle", "La veille est une démarche continue pour anticiper, la recherche répond à un besoin ponctuel", "Il n'y a aucune différence", "La veille n'utilise que des livres"],
+                    correct: 1,
+                    explanation: "Exactement ! La recherche, c'est chercher une information précise maintenant. La veille, c'est mettre en place un système pour être alerté en permanence des nouveautés pour anticiper le futur."
+                },
+                {
+                    question: "La veille technologique consiste à surveiller...",
+                    options: ["Uniquement les nouveaux smartphones", "Les concurrents", "Les innovations technologiques (logiciels, matériaux...)", "Les lois"],
+                    correct: 2,
+                    explanation: "C'est ça. La veille technologique est très large : elle couvre aussi bien les nouvelles applications logicielles que les nouveaux procédés de fabrication ou les matériaux innovants qui peuvent impacter votre secteur."
+                },
+                {
+                    question: "Une 'matrice de veille' est principalement un outil pour...",
+                    options: ["Écrire de longs rapports", "Stocker des images", "Structurer et visualiser l'information pour la comparer", "Envoyer des emails"],
+                    correct: 2,
+                    explanation: "Parfait. La matrice transforme un flot d'informations en un tableau de bord visuel. Elle permet de comparer des concurrents ou de cartographier des acteurs pour prendre des décisions plus rapidement."
+                },
+                {
+                    question: "Le 'biais de confirmation' est un risque en veille qui consiste à...",
+                    options: ["Ne chercher que les informations qui confirment ce que l'on pense déjà", "Vérifier ses sources", "Utiliser plusieurs outils différents", "Partager ses trouvailles"],
+                    correct: 0,
+                    explanation: "Très bien. C'est un piège courant ! Pour l'éviter, un bon veilleur doit activement chercher des informations qui contredisent ses propres hypothèses pour avoir une vision objective."
+                },
+                 {
+                    question: "Laquelle de ces veilles est la plus appropriée pour anticiper un changement de loi sur l'étiquetage alimentaire ?",
+                    options: ["La veille technologique", "La veille concurrentielle", "La veille juridique", "La veille interculturelle"],
+                    correct: 2,
+                    explanation: "Excellent ! La veille juridique est spécifiquement dédiée à la surveillance des évolutions de la législation et de la réglementation. C'est elle qui permet d'anticiper ce type de changement."
+                },
+                {
+                    question: "Pour évaluer la fiabilité d'une information, que faut-il faire en priorité ?",
+                    options: ["La partager immédiatement sur les réseaux sociaux", "Ne rien faire", "Croiser les sources et vérifier la date de l'information", "Ne croire que les blogs"],
+                    correct: 2,
+                    explanation: "Juste. C'est le réflexe de base du veilleur. Une information, surtout si elle est surprenante, doit être confirmée par plusieurs sources indépendantes et crédibles. Il faut aussi vérifier qu'elle n'est pas obsolète."
+                },
+                {
+                    question: "La veille sectorielle s'intéresse...",
+                    options: ["Uniquement à un seul concurrent", "Aux tendances générales d'un secteur d'activité", "Uniquement aux technologies", "Uniquement aux lois"],
+                    correct: 1,
+                    explanation: "Absolument. Alors que la veille concurrentielle zoome sur des entreprises spécifiques, la veille sectorielle dézoome pour regarder les grandes tendances du marché dans son ensemble (goûts, réglementations, acteurs...)."
+                }
+            ];
+
+            const startBtn = document.getElementById('start-quiz-btn');
+            const quizIntro = document.getElementById('quiz-intro');
+            const quizContainer = document.getElementById('quiz-container');
+            const quizEnd = document.getElementById('quiz-end');
+            const restartBtn = document.getElementById('restart-quiz-btn');
+            const questionText = document.getElementById('question-text');
+            const optionsContainer = document.getElementById('options-container');
+            const feedbackContainer = document.getElementById('feedback-container');
+            const feedbackText = document.getElementById('feedback-text');
+            const feedbackExplanation = document.getElementById('feedback-explanation');
+            const nextBtn = document.getElementById('next-question-btn');
+            
+            let currentQuestionIndex = 0;
+            let answered = false;
+            let timerInterval;
+
+            function startQuiz() {
+                currentQuestionIndex = 0;
+                quizIntro.classList.add('hidden');
+                quizEnd.classList.add('hidden');
+                quizContainer.classList.remove('hidden');
+                displayQuestion();
+            }
+
+            function displayQuestion() {
+                answered = false;
+                const question = quizData[currentQuestionIndex];
+                questionText.textContent = `Question ${currentQuestionIndex + 1}/${quizData.length}: ${question.question}`;
+                optionsContainer.innerHTML = '';
+                feedbackContainer.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+                clearInterval(timerInterval);
+
+                question.options.forEach((option, index) => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.dataset.index = index;
+                    button.className = "quiz-option w-full p-4 bg-slate-700 rounded-lg text-left hover:bg-slate-600 transition-colors";
+                    button.addEventListener('click', handleOptionClick);
+                    optionsContainer.appendChild(button);
+                });
+            }
+
+            function handleOptionClick(e) {
+                if (answered) return;
+                answered = true;
+
+                const selectedIndex = parseInt(e.target.dataset.index);
+                const question = quizData[currentQuestionIndex];
+
+                if (selectedIndex === question.correct) {
+                    e.target.classList.add('correct');
+                    feedbackContainer.className = 'mt-6 p-4 rounded-lg bg-green-900/50';
+                    feedbackText.textContent = "✅ Bonne réponse !";
+                    feedbackExplanation.textContent = question.explanation;
+                    nextBtn.classList.remove('hidden');
+                } else {
+                    e.target.classList.add('incorrect');
+                    feedbackContainer.className = 'mt-6 p-4 rounded-lg bg-red-900/50 shake';
+                    feedbackText.textContent = "❌ Incorrect.";
+                    
+                    const allOptions = optionsContainer.querySelectorAll('.quiz-option');
+                    allOptions.forEach(btn => btn.disabled = true);
+
+                    let timeLeft = 60;
+                    feedbackExplanation.innerHTML = `Relisez attentivement le document. Vous pourrez retenter dans <strong>${timeLeft}</strong> secondes.`;
+
+                    timerInterval = setInterval(() => {
+                        timeLeft--;
+                        feedbackExplanation.innerHTML = `Relisez attentivement le document. Vous pourrez retenter dans <strong>${timeLeft}</strong> secondes.`;
+                        if (timeLeft <= 0) {
+                            clearInterval(timerInterval);
+                            feedbackContainer.classList.add('hidden');
+                            e.target.classList.remove('incorrect');
+                            allOptions.forEach(btn => btn.disabled = false);
+                            answered = false;
+                        }
+                    }, 1000);
+                }
+            }
+
+            function nextQuestion() {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < quizData.length) {
+                    displayQuestion();
+                } else {
+                    quizContainer.classList.add('hidden');
+                    quizEnd.classList.remove('hidden');
+                }
+            }
+            
+            startBtn.addEventListener('click', startQuiz);
+            nextBtn.addEventListener('click', nextQuestion);
+            restartBtn.addEventListener('click', startQuiz);
+        });
+    </script>
+</body>
+</html>
